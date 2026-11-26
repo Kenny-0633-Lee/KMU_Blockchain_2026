@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KMUToken 시연 화면</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --ink: #1c2333; --muted: #5f6b85; --line: #dfe4ef;
+    --accent: #3b5bdb; --accent-ink: #ffffff; --ok: #1b8a5a; --ok-bg: #e3f6ec;
+    --bad: #c2410c; --bad-bg: #fdebe0; --warn-bg: #fff6d6; --warn: #7a5b00; --bar: #3b5bdb; --code: #eef1f8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11151f; --card: #1a2030; --ink: #e8ecf6; --muted: #9aa6c2; --line: #2b3550;
+      --accent: #7c97ff; --accent-ink: #0d1220; --ok: #5fd39a; --ok-bg: #153427;
+      --bad: #ff9f66; --bad-bg: #3a2216; --warn-bg: #3a3012; --warn: #f2cf63; --bar: #7c97ff; --code: #222b42;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  header { padding: 18px 24px; display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { margin: 0; font-size: 22px; }
+  header .meta { color: var(--muted); font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.92em; }
+  code { background: var(--code); padding: 1px 6px; border-radius: 5px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 14px; border: 1px solid var(--line); }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+  main { max-width: 1500px; margin: 0 auto; padding: 20px 24px 60px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  @media (max-width: 1050px) { main { grid-template-columns: minmax(0, 1fr); } }
+  .col { display: grid; gap: 20px; align-content: start; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  section.card h2 { margin: 0 0 12px; font-size: 19px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  section.card h2 .sub { font-size: 14px; color: var(--muted); font-weight: 400; }
+  button { font: inherit; cursor: pointer; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 6px 14px; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  select, input[type=text], input[type=number] { font: inherit; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--ink); max-width: 100%; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; font-size: 15px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; background: var(--code); border-radius: 6px; overflow: hidden; margin-top: 5px; min-width: 90px; }
+  .bar > i { display: block; height: 100%; background: var(--bar); transition: width .4s; }
+  .banner { padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); margin-bottom: 12px; display: none; }
+  .banner.show { display: block; }
+  .banner.err { background: var(--bad-bg); color: var(--bad); }
+  .tag { font-weight: 700; display: inline-block; min-width: 1.6em; text-align: center; border-radius: 7px; background: var(--code); padding: 0 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 8px 0; }
+  .row label { color: var(--muted); font-size: 15px; }
+  .hint { color: var(--muted); font-size: 15px; }
+  .raw { color: var(--muted); font-size: 14px; word-break: break-all; }
+  /* 시나리오 카드 */
+  .sc { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; }
+  .sc.done { border-color: var(--ok); }
+  .sc.fail { border-color: var(--bad); }
+  .sc.next { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .sc-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .sc-head .id { font-weight: 800; color: var(--accent); }
+  .sc-head .title { font-weight: 600; flex: 1 1 200px; }
+  .sc ul { margin: 6px 0 4px 20px; padding: 0; color: var(--muted); font-size: 15px; }
+  .sc table { margin-top: 6px; font-size: 15px; }
+  .chk-ok { color: var(--ok); font-weight: 700; }
+  .chk-bad { color: var(--bad); font-weight: 700; }
+  /* 로그 */
+  #log { max-height: 520px; overflow: auto; }
+  .le { border-left: 4px solid var(--line); padding: 6px 12px; margin: 0 0 10px; background: var(--code); border-radius: 0 9px 9px 0; }
+  .le.tx { border-left-color: var(--ok); }
+  .le.err { border-left-color: var(--bad); }
+  .le.info { border-left-color: var(--accent); }
+  .le .t { font-weight: 600; }
+  .le .d { color: var(--muted); font-size: 15px; word-break: break-word; }
+  .le .ev { margin-top: 3px; font-size: 15px; word-break: break-word; }
+  .le .expected { color: var(--ok); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>KMUToken 시연 화면</h1>
+  <div class="meta">
+    <span>상태: <span id="st-conn" class="pill">연결 중…</span></span>
+    <span>체인 ID: <b id="st-chain">-</b></span>
+    <span>최신 블록: <b id="st-block">-</b></span>
+    <span>토큰: <b id="st-name">-</b></span>
+    <span>컨트랙트: <code id="st-addr" title="">-</code></span>
+  </div>
+</header>
+
+<main>
+  <div class="col">
+    <section class="card" id="sec-dash">
+      <h2>① 대시보드 <span class="sub">단위: KMUT (내부 값은 10^18배)</span>
+        <button id="btn-refresh" style="margin-left:auto">새로고침</button></h2>
+      <div id="banner" class="banner"></div>
+      <table>
+        <thead><tr><th>계정</th><th>주소</th><th class="num">잔액 (KMUT)</th><th style="width:30%">비중</th></tr></thead>
+        <tbody id="tb-bal"></tbody>
+        <tfoot><tr><td colspan="2"><b>totalSupply</b></td><td class="num"><b id="v-total">-</b></td><td></td></tr></tfoot>
+      </table>
+      <h3 style="margin:16px 0 4px;font-size:16px">허락량 allowance <span class="hint">(행 = 주인 owner, 열 = 대신 쓸 수 있는 사람 spender)</span></h3>
+      <table id="tb-allow"></table>
+      <p class="raw" id="raw-supply"></p>
+    </section>
+
+    <section class="card" id="sec-free">
+      <h2>② 직접 호출 <span class="sub">Remix의 함수 입력칸과 같은 역할</span></h2>
+      <div class="row"><label>호출 계정</label><select id="f-caller"></select>
+        <label>함수</label><select id="f-fn"></select></div>
+      <div id="f-params"></div>
+      <div class="raw" id="f-preview"></div>
+      <div class="row"><button class="primary" id="f-send">실행</button><span class="hint" id="f-note"></span></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" id="sec-sc">
+      <h2>③ 테스트 시나리오 S1~S8 <span class="sub">예상 → 실행 → 비교</span></h2>
+      <div class="row">
+        <button id="sc-reset">처음부터 (새로 배포)</button>
+        <button id="sc-next" class="primary">다음 단계 ▶</button>
+        <button id="sc-all">전체 자동 실행</button>
+        <span class="hint" id="sc-sum"></span>
+      </div>
+      <div id="sc-list"></div>
+    </section>
+
+    <section class="card" id="sec-log">
+      <h2>④ 이벤트 · 오류 로그 <span class="sub">최신이 위</span>
+        <button id="btn-clear" style="margin-left:auto">지우기</button></h2>
+      <div id="log"></div>
+    </section>
+  </div>
+</main>
+
+<script src="/ethers.js"></script>
+<script>
+(() => {
+  "use strict";
+  const { ethers } = window;
+  const RPC = new URLSearchParams(location.search).get("rpc") || "http://127.0.0.1:8545";
+  const L = ["A", "B", "C"];
+  const MAX = ethers.MaxUint256;
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  const U = (n) => ethers.parseUnits(String(n), 18);
+  const group = (s) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  function fmtK(v) {                       // 내부 값 → 사람이 읽는 KMUT
+    if (v === MAX) return "최댓값(uint256)";
+    const [i, f] = ethers.formatUnits(v, 18).split(".");
+    return group(i) + (f && f !== "0" ? "." + f : "");
+  }
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  let provider, addrs = [], signers = [], abi, bytecode, iface, tokenAddr, reader;
+  let busy = false;
+
+  const label = (a) => {
+    if (typeof a !== "string") return String(a);
+    if (a === ethers.ZeroAddress) return "0x0 (발행/소각)";
+    const i = addrs.findIndex((x) => x.toLowerCase() === a.toLowerCase());
+    return i >= 0 ? L[i] : a.slice(0, 6) + "…" + a.slice(-4);
+  };
+  const short = (a) => a.slice(0, 8) + "…" + a.slice(-6);
+
+  // ───────────────── 로그 ─────────────────
+  function addLog(kind, title, detail, evHtml) {
+    const d = document.createElement("div");
+    d.className = "le " + kind;
+    const time = new Date().toLocaleTimeString("ko-KR", { hour12: false });
+    d.innerHTML = `<div class="t">${title} <span class="hint">${time}</span></div>` +
+      (detail ? `<div class="d">${detail}</div>` : "") + (evHtml || "");
+    $("log").prepend(d);
+  }
+  function fmtArgVal(name, v) {
+    if (typeof v === "string" && v.startsWith("0x") && v.length === 42) return label(v);
+    if (typeof v === "bigint") return fmtK(v);
+    return String(v);
+  }
+  function evLine(parsed) {
+    const parts = parsed.fragment.inputs.map((inp, i) => `${esc(inp.name)}=<b>${esc(fmtArgVal(inp.name, parsed.args[i]))}</b>`);
+    return `<div class="ev">📣 <code>${esc(parsed.name)}</code> ${parts.join(", ")}</div>`;
+  }
+  function argsText(fn, args) {
+    return args.map((a) => (typeof a === "bigint" ? (a === MAX ? "최댓값" : (["mint", "burn"].includes(fn) ? String(a) + " KMUT" : fmtK(a) + " KMUT")) : label(a))).join(", ");
+  }
+
+  // ───────────────── 오류 해석 ─────────────────
+  function decodeError(e) {
+    // estimateGas 단계의 revert는 e.revert 가 비어 있고 e.data 에 원시 오류 데이터만 올 수 있어 직접 해석한다
+    if (e && !e.revert && typeof e.data === "string" && e.data.length >= 10) {
+      try {
+        const p = iface.parseError(e.data);
+        if (p) e = { revert: { name: p.name, args: p.args } };
+      } catch (_) {}
+    }
+    if (e && e.revert) {
+      const r = e.revert;
+      if (r.name === "Error") return { name: "Error", text: `Error("${r.args[0]}")`, args: r.args, reason: r.args[0] };
+      let inputs = [];
+      try { inputs = iface.getError(r.name).inputs; } catch (_) {}
+      const items = Array.from(r.args).map((v, i) => `${inputs[i] ? inputs[i].name : "arg" + i}=${fmtArgVal("", v)}`);
+      return { name: r.name, args: Array.from(r.args), inputs, text: `${r.name}(${items.join(", ")})` };
+    }
+    if (e && e.reason) return { name: "Error", text: `Error("${e.reason}")`, reason: e.reason, args: [e.reason] };
+    return { name: "?", text: (e && (e.shortMessage || e.message)) || String(e), args: [] };
+  }
+
+  // ───────────────── 컨트랙트 호출 ─────────────────
+  const as = (ci) => new ethers.Contract(tokenAddr, abi, signers[ci]);
+
+  async function send(ci, fn, args, opts = {}) {
+    const head = `${L[ci]}가 <code>${fn}(${esc(argsText(fn, args))})</code>`;
+    try {
+      const tx = await as(ci)[fn](...args);
+      const rc = await tx.wait();
+      const evs = rc.logs.filter((l) => l.address.toLowerCase() === tokenAddr.toLowerCase())
+        .map((l) => { try { return iface.parseLog(l); } catch (_) { return null; } })
+        .filter(Boolean).map(evLine).join("");
+      addLog("tx", `✔ 성공 — ${head}`,
+        `블록 #${rc.blockNumber} · 가스 ${rc.gasUsed.toString()} · tx <span class="mono">${short(tx.hash)}</span>`, evs);
+      await refresh();
+      return { ok: true, rc };
+    } catch (e) {
+      const err = decodeError(e);
+      addLog("err", `✖ 실패(revert) — ${head}`,
+        `${opts.expected ? '<span class="expected">예상된 실패입니다.</span> ' : ""}오류: <code>${esc(err.text)}</code><br>` +
+        `<span class="hint">장부는 바뀌지 않았습니다.</span>`);
+      await refresh();
+      return { ok: false, err };
+    }
+  }
+
+  // ───────────────── 대시보드 ─────────────────
+  async function refresh() {
+    if (!reader) return;
+    const [total, ...bals] = await Promise.all([reader.totalSupply(), ...addrs.map((a) => reader.balanceOf(a))]);
+    $("tb-bal").innerHTML = addrs.map((a, i) => {
+      const pct = total > 0n ? Number((bals[i] * 10000n) / total) / 100 : 0;
+      return `<tr><td><span class="tag">${L[i]}</span>${i === 0 ? ' <span class="pill">owner</span>' : ""}</td>` +
+        `<td class="mono" title="${a}">${short(a)}</td><td class="num"><b>${fmtK(bals[i])}</b></td>` +
+        `<td><div class="bar"><i style="width:${pct}%"></i></div></td></tr>`;
+    }).join("");
+    $("v-total").textContent = fmtK(total);
+    $("raw-supply").textContent = `내부 값: totalSupply = ${total.toString()}`;
+    const m = [];
+    for (let o = 0; o < 3; o++) for (let s = 0; s < 3; s++) m.push(o === s ? 0n : reader.allowance(addrs[o], addrs[s]));
+    const vals = await Promise.all(m);
+    let h = `<thead><tr><th>owner ↓ / spender →</th>${L.map((x) => `<th class="num">${x}</th>`).join("")}</tr></thead><tbody>`;
+    for (let o = 0; o < 3; o++) {
+      h += `<tr><td><span class="tag">${L[o]}</span></td>`;
+      for (let s = 0; s < 3; s++) h += `<td class="num">${o === s ? "—" : esc(fmtK(vals[o * 3 + s]))}</td>`;
+      h += "</tr>";
+    }
+    $("tb-allow").innerHTML = h + "</tbody>";
+    return { total, bals, allow: (o, s) => vals[o * 3 + s] };
+  }
+
+  async function snapshot() {
+    const total = await reader.totalSupply();
+    const bals = await Promise.all(addrs.map((a) => reader.balanceOf(a)));
+    const al = (o, s) => reader.allowance(addrs[o], addrs[s]);
+    return { total, bals, al };
+  }
+
+  // ───────────────── 배포 / 리셋 ─────────────────
+  async function deployFresh(why) {
+    const f = new ethers.ContractFactory(abi, bytecode, signers[0]);
+    const c = await f.deploy(1000n);
+    await c.waitForDeployment();
+    tokenAddr = await c.getAddress();
+    reader = new ethers.Contract(tokenAddr, abi, provider);
+    setAddr();
+    addLog("info", "🆕 새 KMUToken 배포 (초기 1000 KMUT → A)", `${why || ""} 주소 <span class="mono">${tokenAddr}</span>`);
+    await refresh();
+  }
+  function setAddr() { $("st-addr").textContent = short(tokenAddr); $("st-addr").title = tokenAddr; }
+  async function isFresh() {
+    const s = await snapshot();
+    return s.total === U(1000) && s.bals[0] === U(1000) && s.bals[1] === 0n && s.bals[2] === 0n;
+  }
+  function banner(msg, err) {
+    const b = $("banner");
+    b.textContent = msg || "";
+    b.className = "banner" + (msg ? " show" : "") + (err ? " err" : "");
+  }
+
+  // ───────────────── 시나리오 ─────────────────
+  const scState = []; // {status: 'pending'|'ok'|'fail', rows: []}
+  const SC = [
+    { id: "S1", title: "시작 상태 읽기", expect: ["totalSupply = 1000 × 10^18", "balanceOf(A) = 1000 × 10^18", "balanceOfKMUT(A) = 1000"],
+      run: async (X) => {
+        X.eq("totalSupply", U(1000), await reader.totalSupply(), fmtK);
+        X.eq("balanceOf(A)", U(1000), await reader.balanceOf(addrs[0]), fmtK);
+        X.eq("balanceOfKMUT(A)", 1000n, await reader.balanceOfKMUT(addrs[0]), String);
+      } },
+    { id: "S2", title: "A가 B에게 transfer 100", expect: ["A 900, B 100", "Transfer 이벤트"],
+      run: async (X) => {
+        await X.send(0, "transfer", [addrs[1], U(100)]);
+        await X.bals([900, 100, 0]);
+      } },
+    { id: "S3", title: "A가 B에게 approve 50 (이동 아님)", expect: ["allowance(A,B) = 50", "잔액은 그대로 (A 900, B 100)"],
+      run: async (X) => {
+        await X.send(0, "approve", [addrs[1], U(50)]);
+        await X.allow(0, 1, U(50));
+        await X.bals([900, 100, 0]);
+      } },
+    { id: "S4", title: "B가 transferFrom(A→C) 30", expect: ["C 30, A 870", "allowance(A,B) = 20"],
+      run: async (X) => {
+        await X.send(1, "transferFrom", [addrs[0], addrs[2], U(30)]);
+        await X.bals([870, 100, 30]);
+        await X.allow(0, 1, U(20));
+      } },
+    { id: "S5", title: "같은 transferFrom 30 한 번 더 → 실패", expect: ["ERC20InsufficientAllowance (허락 20, 필요 30)", "장부 변화 없음"],
+      run: async (X) => {
+        await X.revert(1, "transferFrom", [addrs[0], addrs[2], U(30)], "ERC20InsufficientAllowance",
+          (a) => a[0].toLowerCase() === addrs[1].toLowerCase() && a[1] === U(20) && a[2] === U(30), "spender=B, allowance=20, needed=30");
+        await X.bals([870, 100, 30]);
+      } },
+    { id: "S6", title: "mint 권한: B 실패 → A 성공", expect: ["B의 mint → OwnableUnauthorizedAccount(B)", "A의 mint(B,10) 성공 → B 110, 총량 1010"],
+      run: async (X) => {
+        await X.revert(1, "mint", [addrs[1], 10n], "OwnableUnauthorizedAccount", (a) => a[0].toLowerCase() === addrs[1].toLowerCase(), "account=B");
+        await X.send(0, "mint", [addrs[1], 10n]);
+        await X.bals([870, 110, 30]);
+        X.eq("totalSupply", U(1010), await reader.totalSupply(), fmtK);
+      } },
+    { id: "S7", title: "A가 burn 10", expect: ["A 860", "totalSupply 1000 (총량 감소)"],
+      run: async (X) => {
+        await X.send(0, "burn", [10n]);
+        await X.bals([860, 110, 30]);
+        X.eq("totalSupply", U(1000), await reader.totalSupply(), fmtK);
+      } },
+    { id: "S8", title: "최댓값 approve → 800 인출 → approve 0 회수", expect: ["B가 800 이동 → A 60, C 830", "최댓값 허락은 줄지 않음", "approve(B,0) 후 allowance 0"],
+      run: async (X) => {
+        await X.send(0, "approve", [addrs[1], MAX]);
+        await X.send(1, "transferFrom", [addrs[0], addrs[2], U(800)]);
+        await X.bals([60, 110, 830]);
+        await X.allow(0, 1, MAX, "allowance(A,B) 최댓값 그대로");
+        await X.send(0, "approve", [addrs[1], 0n]);
+        await X.allow(0, 1, 0n, "allowance(A,B) 회수 후");
+      } },
+  ];
+
+  function makeX(rows) {
+    const X = {};
+    X.eq = (name, expected, actual, f = fmtK) => rows.push({ name, expected: f(expected), actual: f(actual), ok: expected === actual });
+    X.send = async (ci, fn, args) => {
+      const r = await send(ci, fn, args);
+      rows.push({ name: `${L[ci]}.${fn} 실행`, expected: "성공", actual: r.ok ? "성공" : "실패: " + r.err.text, ok: r.ok });
+      return r;
+    };
+    X.revert = async (ci, fn, args, errName, argCheck, argDesc) => {
+      const r = await send(ci, fn, args, { expected: true });
+      const ok = !r.ok && r.err.name === errName && (!argCheck || argCheck(r.err.args));
+      rows.push({ name: `${L[ci]}.${fn} 실행`, expected: `실패 ${errName}${argDesc ? " (" + argDesc + ")" : ""}`,
+        actual: r.ok ? "성공(예상과 다름)" : "실패 " + r.err.text, ok });
+      return r;
+    };
+    X.bals = async (arr) => {
+      const b = await Promise.all(addrs.map((a) => reader.balanceOf(a)));
+      b.forEach((v, i) => X.eq(`잔액 ${L[i]}`, U(arr[i]), v));
+    };
+    X.allow = async (o, s, exp, name) => X.eq(name || `allowance(${L[o]},${L[s]})`, exp, await reader.allowance(addrs[o], addrs[s]));
+    return X;
+  }
+
+  function renderSC() {
+    const nextIdx = scState.findIndex((s) => s.status === "pending");
+    $("sc-list").innerHTML = SC.map((s, i) => {
+      const st = scState[i];
+      const cls = st.status === "ok" ? "done" : st.status === "fail" ? "fail" : i === nextIdx ? "next" : "";
+      const chip = st.status === "ok" ? '<span class="pill ok">일치 ✔</span>' : st.status === "fail" ? '<span class="pill bad">불일치 ✖</span>' : i === nextIdx ? '<span class="pill">다음</span>' : "";
+      const rows = st.rows.length ? `<table><thead><tr><th>항목</th><th>예상</th><th>실제</th><th></th></tr></thead><tbody>` +
+        st.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.expected)}</td><td>${esc(r.actual)}</td><td class="${r.ok ? "chk-ok" : "chk-bad"}">${r.ok ? "✔" : "✖"}</td></tr>`).join("") + "</tbody></table>" : "";
+      return `<div class="sc ${cls}"><div class="sc-head"><span class="id">${s.id}</span><span class="title">${esc(s.title)}</span>${chip}` +
+        `<button data-i="${i}" ${i === nextIdx && !busy ? "" : "disabled"}>실행</button></div>` +
+        `<ul>${s.expect.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>${rows}</div>`;
+    }).join("");
+    const okN = scState.filter((s) => s.status === "ok").length;
+    const bad = scState.filter((s) => s.status === "fail").length;
+    $("sc-sum").textContent = `${okN} / ${SC.length} 일치${bad ? ` · 불일치 ${bad}` : ""}`;
+    $("sc-next").disabled = busy || nextIdx < 0;
+    $("sc-all").disabled = busy;
+    $("sc-reset").disabled = busy;
+  }
+  function resetSCState() { SC.forEach((_, i) => (scState[i] = { status: "pending", rows: [] })); }
+
+  async function runStep(i) {
+    const rows = [];
+    scState[i].rows = rows;
+    addLog("info", `▶ ${SC[i].id} 시작 — ${esc(SC[i].title)}`, "");
+    try { await SC[i].run(makeX(rows)); }
+    catch (e) { rows.push({ name: "예상치 못한 오류", expected: "-", actual: String(e.shortMessage || e.message || e), ok: false }); }
+    scState[i].status = rows.every((r) => r.ok) ? "ok" : "fail";
+    renderSC();
+  }
+  async function guard(fn) {
+    if (busy) return;
+    busy = true; renderSC();
+    try { await fn(); } catch (e) { addLog("err", "오류", esc(e.shortMessage || e.message || e)); }
+    busy = false; renderSC();
+  }
+  async function stepNext() {
+    const i = scState.findIndex((s) => s.status === "pending");
+    if (i < 0) return;
+    if (i === 0 && !(await isFresh())) { banner("현재 장부가 초기 상태(A=1000, B=C=0)가 아닙니다. '처음부터 (새로 배포)'를 먼저 눌러 주세요.", true); return; }
+    banner("");
+    await runStep(i);
+  }
+  async function resetAll() {
+    await deployFresh("시나리오 처음부터 시작");
+    resetSCState(); banner(""); renderSC();
+  }
+  async function runAll() {
+    await resetAll();
+    for (let i = 0; i < SC.length; i++) { await runStep(i); await sleep(350); }
+  }
+
+  // ───────────────── 직접 호출 폼 ─────────────────
+  const FN = {
+    transfer: { p: [["to", "addr"], ["amount", "amt"]], unit: "wei", note: "내 잔액에서 보냅니다." },
+    approve: { p: [["spender", "addr"], ["amount", "amt+max"]], unit: "wei", note: "허락만 기록합니다 (잔액 이동 없음)." },
+    transferFrom: { p: [["from", "addr"], ["to", "addr"], ["amount", "amt"]], unit: "wei", note: "허락받은 호출 계정이 from의 토큰을 to에게 보냅니다." },
+    mint: { p: [["to", "addr"], ["amount(KMUT)", "amt"]], unit: "kmut", note: "owner(A)만 가능. 입력 단위가 KMUT입니다." },
+    burn: { p: [["amount(KMUT)", "amt"]], unit: "kmut", note: "내 토큰만 소각. 입력 단위가 KMUT입니다." },
+  };
+  function buildForm() {
+    $("f-caller").innerHTML = L.map((x, i) => `<option value="${i}">${x}</option>`).join("");
+    $("f-fn").innerHTML = Object.keys(FN).map((k) => `<option>${k}</option>`).join("");
+    renderParams();
+  }
+  function renderParams() {
+    const fn = $("f-fn").value, def = FN[fn];
+    const sel = (id, def0) => `<select id="${id}">${L.map((x, i) => `<option value="${i}" ${i === def0 ? "selected" : ""}>${x}</option>`).join("")}</select>`;
+    let html = "", n = 0;
+    def.p.forEach(([name, kind], k) => {
+      if (kind === "addr") { html += `<div class="row"><label>${name}</label>${sel("p" + k, Math.min(n + 1, 2))}</div>`; n++; }
+      else html += `<div class="row"><label>${name}</label><input type="number" id="p${k}" value="10" min="0" step="1" style="width:140px">` +
+        (kind === "amt+max" ? ` <label><input type="checkbox" id="pmax"> 최댓값(uint256)</label>` : "") + `</div>`;
+    });
+    $("f-params").innerHTML = html;
+    $("f-note").textContent = def.note;
+    $("f-params").querySelectorAll("select,input").forEach((e) => e.addEventListener("input", preview));
+    preview();
+  }
+  function readArgs() {
+    const fn = $("f-fn").value, def = FN[fn];
+    return def.p.map(([_, kind], k) => {
+      if (kind === "addr") return addrs[Number($("p" + k).value)];
+      const raw = String($("p" + k).value || "0").trim();
+      if (kind === "amt+max" && $("pmax") && $("pmax").checked) return MAX;
+      const v = BigInt(raw === "" ? "0" : raw.split(".")[0]);
+      return def.unit === "kmut" ? v : U(v.toString());
+    });
+  }
+  function preview() {
+    try {
+      const args = readArgs();
+      const amt = args.find((a) => typeof a === "bigint");
+      $("f-preview").textContent = amt === undefined ? "" : `실제 전달되는 값 = ${amt.toString()}` +
+        (amt === MAX ? "  (uint256 최댓값 = 사실상 무제한 허락)" : FN[$("f-fn").value].unit === "wei" ? "  (입력한 KMUT × 10^18)" : "  (KMUT 그대로, 컨트랙트가 ×10^18 처리)");
+    } catch (_) { $("f-preview").textContent = "숫자를 확인하세요."; }
+  }
+
+  // ───────────────── 시작 ─────────────────
+  async function init() {
+    $("btn-refresh").onclick = () => refresh();
+    $("btn-clear").onclick = () => ($("log").innerHTML = "");
+    $("sc-next").onclick = () => guard(stepNext);
+    $("sc-all").onclick = () => guard(runAll);
+    $("sc-reset").onclick = () => guard(resetAll);
+    $("sc-list").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) guard(stepNext); });
+    $("f-fn").onchange = renderParams;
+    $("f-send").onclick = () => guard(async () => {
+      const fn = $("f-fn").value;
+      await send(Number($("f-caller").value), fn, readArgs());
+    });
+    buildForm(); resetSCState(); renderSC();
+
+    // 1) 컴파일 산출물(ABI/바이트코드)
+    let art;
+    try {
+      const r = await fetch("/KMUToken.json", { cache: "no-store" });
+      if (!r.ok) throw new Error(await r.text());
+      art = await r.json();
+    } catch (e) {
+      $("st-conn").textContent = "컴파일 필요"; $("st-conn").className = "pill bad";
+      banner("컴파일 산출물이 없습니다. week11 폴더에서 npx hardhat compile 을 실행한 뒤 새로고침하세요.", true);
+      return;
+    }
+    abi = art.abi; bytecode = art.bytecode; iface = new ethers.Interface(abi);
+
+    // 2) 노드 연결
+    provider = new ethers.JsonRpcProvider(RPC, undefined, { staticNetwork: ethers.Network.from(31337), pollingInterval: 200 });
+    try {
+      const accs = await provider.send("eth_accounts", []);
+      if (accs.length < 3) throw new Error("계정이 3개 미만입니다");
+      addrs = accs.slice(0, 3).map((a) => ethers.getAddress(a));
+      signers = await Promise.all([0, 1, 2].map((i) => provider.getSigner(i)));
+      const net = await provider.send("eth_chainId", []);
+      $("st-chain").textContent = parseInt(net, 16);
+      $("st-conn").textContent = "연결됨"; $("st-conn").className = "pill ok";
+    } catch (e) {
+      $("st-conn").textContent = "노드 연결 실패"; $("st-conn").className = "pill bad";
+      banner(`Hardhat 노드(${RPC})에 연결할 수 없습니다. 다른 터미널에서 npx hardhat node 를 실행했는지 확인하세요.`, true);
+      return;
+    }
+
+    // 3) 기존 배포 주소 사용, 없으면 새로 배포
+    let found = false;
+    try {
+      const r = await fetch("/deployed_kmut.json", { cache: "no-store" });
+      if (r.ok) {
+        const { address } = await r.json();
+        if (address && (await provider.getCode(address)) !== "0x") { tokenAddr = address; found = true; }
+      }
+    } catch (_) {}
+    if (found) { reader = new ethers.Contract(tokenAddr, abi, provider); setAddr(); }
+    else await deployFresh("저장된 배포 주소에 컨트랙트가 없어(노드 재시작 등) 새로 배포했습니다.");
+
+    $("st-name").textContent = `${await reader.name()} (${await reader.symbol()})`;
+    await refresh();
+    if (!(await isFresh())) banner("장부가 초기 상태(A=1000, B=C=0)가 아닙니다. 시나리오를 처음부터 하려면 '처음부터 (새로 배포)'를 누르세요.");
+    renderSC();
+    setInterval(async () => { try { $("st-block").textContent = await provider.getBlockNumber(); } catch (_) {} }, 1500);
+    $("st-block").textContent = await provider.getBlockNumber();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
