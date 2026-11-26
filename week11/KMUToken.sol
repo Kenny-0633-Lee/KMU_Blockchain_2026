@@ -12,14 +12,24 @@ pragma solidity ^0.8.20;
  *   - approve / transferFrom DeFi 패턴
  *   - Ownable: 소유자 권한 관리
  *
- * 배포: Remix IDE → Injected Provider (MetaMask Sepolia)
- * OpenZeppelin Import: Remix가 자동으로 GitHub에서 다운로드
+ * 배포 (SRE / Scaffold-ETH 2 프로젝트, 로컬 체인):
+ *   - packages/hardhat/contracts/ 에 이 파일을 복사하고 yarn deploy
+ *   - 생성자 인자 initialSupply = 1000 (배포 스크립트에서 전달)
+ *   - OpenZeppelin v5 필요 (Ownable(msg.sender) 생성자 문법)
+ *
+ * [Remix IDE로 배포할 때]
+ *   아래 SRE용 import 두 줄을 주석 처리하고, 그 아래 Remix용 두 줄의
+ *   주석을 해제하세요. (Remix: Injected Provider / MetaMask Sepolia)
  */
 
-// import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-// import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts@5.0.0/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts@5.0.0/access/Ownable.sol";
+// ── SRE / Hardhat (npm 패키지 경로) ──
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+// ── Remix 전용 (버전 고정 경로, Hardhat에서는 컴파일되지 않음) ──
+// import "@openzeppelin/contracts@5.0.0/token/ERC20/ERC20.sol";
+// import "@openzeppelin/contracts@5.0.0/access/Ownable.sol";
+
 contract KMUToken is ERC20, Ownable {
     // ── 상수 ──
     uint256 public constant MAX_SUPPLY = 100_000_000 * 10 ** 18; // 1억 KMUT 최대 발행량
