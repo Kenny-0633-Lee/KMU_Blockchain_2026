@@ -1,0 +1,20 @@
+{
+  "name": "blockchain-2026-week11",
+  "version": "0.1.0",
+  "description": "11주차 ERC-20 (KMUToken) + ethers.js 연동 실습",
+  "scripts": {
+    "compile": "npx hardhat compile",
+    "node": "npx hardhat node",
+    "deploy:local": "npx hardhat run scripts/deploy_kmut.js --network localhost",
+    "read": "node scripts/read_kmut.js",
+    "verify:scenarios": "npx hardhat run scripts/verify_scenarios.js"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.22.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.0.0",
+    "ethers": "^6.13.0"
+  }
+}
